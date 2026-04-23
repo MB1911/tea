@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Tea House - Tea Shop Website Template</title>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <meta content="" name="keywords">
+    <meta content="" name="description">
+
+    <!-- Favicon -->
+    <link href="img/favicon.ico" rel="icon">
+
+    <!-- Google Web Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+
+    <!-- Icon Font Stylesheet -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Libraries Stylesheet -->
+    <link href="lib/animate/animate.min.css" rel="stylesheet">
+    <link href="lib/owlcarousel/assets/owl.carousel.min.css" rel="stylesheet">
+
+    <!-- Customized Bootstrap Stylesheet -->
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Template Stylesheet -->
+    <link href="css/style.css" rel="stylesheet">
+</head>
+
+<body>
+  
+
+    
+   
+    {% block content %}
+    
+
+    <!-- Page Header Start -->
+    <div class="container-fluid page-header py-5 wow fadeIn" data-wow-delay="0.1s">
+        <div class="container text-center py-5">
+            <h1 class="display-2 text-dark mb-4 animated slideInDown">Products</h1>
+            <nav aria-label="breadcrumb animated slideInDown">
+                <ol class="breadcrumb justify-content-center mb-0">
+                    <li class="breadcrumb-item"><a href="#">Home</a></li>
+                    <li class="breadcrumb-item"><a href="#">Pages</a></li>
+                    <li class="breadcrumb-item text-dark" aria-current="page">Products</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    <!-- Page Header End -->
+
+
+    <!-- Products Start -->
+    <div class="container-fluid product py-5">
+        <div class="container py-5">
+            <div class="section-title text-center mx-auto wow fadeInUp" data-wow-delay="0.1s" style="max-width: 500px;">
+                <p class="fs-5 fw-medium fst-italic text-primary">Our Products</p>
+                <h1 class="display-6">Tea has a complex positive effect on the body</h1>
+            </div>
+            
+            <!-- Category Filter -->
+            {% if categories %}
+            <div class="text-center mb-5 wow fadeInUp" data-wow-delay="0.3s">
+                <button class="btn btn-primary me-2 mb-2 category-filter" data-category="all">All Categories</button>
+                {% for category in categories %}
+                    <button class="btn btn-outline-primary me-2 mb-2 category-filter" data-category="{{ category.id }}">{{ category.name }}</button>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- Products Grid -->
+            {% if products %}
+            <div class="row g-4 wow fadeInUp" data-wow-delay="0.5s" id="products-container">
+                {% for product in products %}
+                <div class="col-lg-3 col-md-6 product-card" data-category="{{ product.category_id }}">
+                    <div class="card h-100 shadow-sm border-0 rounded">
+                        <div class="position-relative overflow-hidden" style="height: 250px;">
+                            {% if product.image_url %}
+                                <img src="{{ url_for('static', filename='img/' + product.image_url) }}" class="card-img-top w-100 h-100" style="object-fit: cover;" alt="{{ product.name }}">
+                            {% else %}
+                                <div class="w-100 h-100 bg-light d-flex align-items-center justify-content-center">
+                                    <i class="fas fa-box" style="font-size: 50px; color: #ddd;"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-body text-center">
+                            <h5 class="card-title text-primary">{{ product.name }}</h5>
+                            <p class="card-text text-muted" style="font-size: 14px; min-height: 40px;">
+                                {{ product.description[:60] if product.description else 'No description' }}{{ '...' if product.description and product.description|length > 60 else '' }}
+                            </p>
+                            <div class="d-flex justify-content-center align-items-center">
+                                <span class="h5 text-dark mb-0" style="color: #667eea !important; font-weight: 600;">${{ "%.2f"|format(product.price) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <p class="text-muted">No products available</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <!-- Products End -->
+    
+    <script>
+        document.querySelectorAll('.category-filter').forEach(button => {
+            button.addEventListener('click', function() {
+                const category = this.getAttribute('data-category');
+                
+                // Update active button
+                document.querySelectorAll('.category-filter').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                this.classList.add('active');
+                
+                // Filter products
+                const products = document.querySelectorAll('.product-card');
+                products.forEach(product => {
+                    if (category === 'all' || product.getAttribute('data-category') === category) {
+                        product.style.display = 'block';
+                    } else {
+                        product.style.display = 'none';
+                    }
+                });
+            });
+        });
+        
+        // Set 'All Categories' as active by default
+        document.querySelector('[data-category="all"]').classList.add('active');
+    </script>
+{% endblock %}
+
+</body>
+
+</html>

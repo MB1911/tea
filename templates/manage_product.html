@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Products - Admin Dashboard</title>
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="{{ url_for('static', filename='css/category_list.css') }}" rel="stylesheet">
+    <style>
+        .field-error {
+            color: #d32f2f;
+            font-size: 13px;
+            margin-top: 6px;
+            min-height: 18px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-leaf"></i> Tea Store</h3>
+            <p>Admin Panel</p>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> Dashboard</a></li>
+            <li><a href="{{ url_for('category_list') }}"><i class="fas fa-list"></i> Category</a></li>
+            <li><a href="{{ url_for('manage_product') }}" class="active"><i class="fas fa-cube"></i> Product</a></li>
+            <li><a href="{{ url_for('messages') }}"><i class="fas fa-envelope"></i> Messages</a></li>
+        </ul>
+        
+        <div class="sidebar-divider"></div>
+        
+        <div class="user-info">
+            <p>Logged in as:</p>
+            <div class="logged-in-user">
+                <i class="fas fa-user-circle"></i> vedu
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <h1><i class="fas fa-cube"></i> Manage Products</h1>
+            <button onclick="openAddProductModal()" class="add-btn">
+                <i class="fas fa-plus"></i> Add Product
+            </button>
+        </div>
+        
+        <!-- Products List -->
+        {% if products %}
+            <div class="category-grid">
+                {% for product in products %}
+                    <div class="category-card">
+                        {% if product.image_url %}
+                            <img src="{{ url_for('static', filename='img/' + product.image_url) }}" alt="{{ product.name }}" class="category-image">
+                        {% else %}
+                            <div class="category-image" style="display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; font-size: 40px;">
+                                <i class="fas fa-box"></i>
+                            </div>
+                        {% endif %}
+                        <div class="category-content">
+                            {% if product.category_name %}
+                            <div class="category-tag" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; display: inline-block; margin-bottom: 10px;">
+                                {{ product.category_name }}
+                            </div>
+                            {% endif %}
+                            <div class="category-name">{{ product.name }}</div>
+                            <p style="margin: 0 0 15px; color: #555; font-size: 14px;">{{ product.description or 'No description' }}</p>
+                            <div class="category-actions">
+                                <a href="#" class="btn-small btn-edit" onclick="openEditProductModal({{ product.id }}, '{{ product.name|e }}', {{ product.category_id }}, {{ product.price }}, '{{ product.description|default('')|e }}', '{{ product.image_url|default('')|e }}'); return false;">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                <a href="#" onclick="confirmDeleteProduct({{ product.id }}, '{{ product.name }}'); return false;" class="btn-small btn-delete">
+                                    <i class="fas fa-trash"></i> Delete
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-categories">
+                <i class="fas fa-box-open" style="font-size: 48px; color: #ddd; margin-bottom: 20px;"></i>
+                <p>No products found</p>
+                <button onclick="openAddProductModal()" class="add-btn">
+                    <i class="fas fa-plus"></i> Add First Product
+                </button>
+            </div>
+        {% endif %}
+    </div>
+    
+    <!-- Add Product Modal -->
+    <div class="modal-overlay" id="addProductModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add New Product</h2>
+                <button class="modal-close" onclick="closeAddProductModal()">&times;</button>
+            </div>
+            <form id="productForm" method="POST" action="{{ url_for('manage_product') }}" enctype="multipart/form-data" novalidate>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="form-group-modal">
+                            <label for="productName">Product Name</label>
+                            <input type="text" id="productName" name="name" class="form-control" required placeholder="Enter product name">
+                            <div class="field-error" id="productNameError"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group-modal">
+                            <label for="productCategory">Category</label>
+                            <select id="productCategory" name="category_id" class="form-select" required>
+                                <option value="">Select a category</option>
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}">{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="field-error" id="productCategoryError"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group-modal">
+                            <label for="productPrice">Price</label>
+                            <input type="text" id="productPrice" name="price" class="form-control" required placeholder="Enter product price">
+                            <div class="field-error" id="productPriceError"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group-modal">
+                            <label for="productImage">Upload Image</label>
+                            <input type="file" id="productImage" name="image" class="form-control" accept="image/*" required>
+                            <div class="field-error" id="productImageError"></div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-group-modal">
+                            <label for="productDescription">Description</label>
+                            <textarea id="productDescription" name="description" class="form-control" rows="4" placeholder="Enter product description"></textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-actions mt-3 d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-secondary" onclick="closeAddProductModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Edit Product Modal -->
+    <div class="modal-overlay" id="editProductModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Product</h2>
+                <button class="modal-close" onclick="closeEditProductModal()">&times;</button>
+            </div>
+            <form id="editProductForm" method="POST" action="{{ url_for('edit_product') }}" enctype="multipart/form-data">
+                <input type="hidden" id="editProductId" name="product_id">
+                
+                <div class="form-group-modal">
+                    <label for="editProductName">Product Name</label>
+                    <input type="text" id="editProductName" name="name" required placeholder="Enter product name">
+                </div>
+                
+                <div class="form-group-modal">
+                    <label for="editProductCategory">Category</label>
+                    <select id="editProductCategory" name="category_id" required>
+                        <option value="">Select a category</option>
+                        {% for category in categories %}
+                            <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group-modal">
+                    <label for="editProductPrice">Price</label>
+                    <input type="text" id="editProductPrice" name="price" required placeholder="Enter product price">
+                </div>
+                
+                <div class="form-group-modal">
+                    <label for="editProductImage">Upload New Image</label>
+                    <input type="file" id="editProductImage" name="image" accept="image/*">
+                    <small>If you leave this blank, the current image will be kept.</small>
+                </div>
+                
+                <div class="form-group-modal">
+                    <label for="editProductDescription">Description</label>
+                    <textarea id="editProductDescription" name="description" rows="4" placeholder="Enter product description"></textarea>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeEditProductModal()">Cancel</button>
+                    <button type="submit" class="btn-save">Update Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Notification Modal -->
+    <div class="notification-overlay" id="notificationOverlay"></div>
+    <div class="notification-modal" id="notificationModal">
+        <div class="notification-header">
+            <div class="notification-icon" id="notificationIcon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="notification-message">
+                <h3 id="notificationTitle">Success</h3>
+                <p id="notificationText">Operation completed successfully</p>
+            </div>
+        </div>
+        <div class="notification-actions">
+            <button onclick="closeNotificationModal()">OK</button>
+        </div>
+    </div>
+    
+    <!-- Delete Confirmation Modal -->
+    <div class="delete-modal-overlay" id="deleteProductModal">
+        <div class="delete-modal-content">
+            <i class="fas fa-exclamation-circle"></i>
+            <h2>Delete Product</h2>
+            <p>Are you sure you want to delete <strong id="deleteProductName"></strong>? This action cannot be undone.</p>
+            <input type="hidden" id="deleteProductId">
+            <div class="delete-modal-actions">
+                <button type="button" class="btn-cancel-delete" onclick="closeDeleteProductModal()">Cancel</button>
+                <button type="button" class="btn-confirm-delete" onclick="deleteProduct()">Delete</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/bootstrap.min.js') }}"></script>
+    <script>
+        function openAddProductModal() {
+            document.getElementById('addProductModal').classList.add('active');
+        }
+
+        function closeAddProductModal() {
+            document.getElementById('addProductModal').classList.remove('active');
+            document.getElementById('productForm').reset();
+        }
+
+        function openEditProductModal(productId, productName, categoryId, price, description, imageUrl) {
+            document.getElementById('editProductId').value = productId;
+            document.getElementById('editProductName').value = productName;
+            document.getElementById('editProductCategory').value = categoryId;
+            document.getElementById('editProductPrice').value = price;
+            document.getElementById('editProductDescription').value = description;
+            document.getElementById('editProductImage').value = '';
+            
+            document.getElementById('editProductModal').classList.add('active');
+        }
+
+        function closeEditProductModal() {
+            document.getElementById('editProductModal').classList.remove('active');
+            document.getElementById('editProductForm').reset();
+        }
+
+        document.getElementById('productForm').addEventListener('submit', function(event) {
+            var name = document.getElementById('productName');
+            var category = document.getElementById('productCategory');
+            var price = document.getElementById('productPrice');
+            var image = document.getElementById('productImage');
+            var nameError = document.getElementById('productNameError');
+            var categoryError = document.getElementById('productCategoryError');
+            var priceError = document.getElementById('productPriceError');
+            var imageError = document.getElementById('productImageError');
+            var valid = true;
+
+            nameError.textContent = '';
+            categoryError.textContent = '';
+            priceError.textContent = '';
+            imageError.textContent = '';
+
+            if (!name.value.trim()) {
+                nameError.textContent = 'Product name is required.';
+                valid = false;
+            }
+
+            if (!category.value) {
+                categoryError.textContent = 'Please select a category.';
+                valid = false;
+            }
+
+            if (!price.value.trim()) {
+                priceError.textContent = 'Product price is required.';
+                valid = false;
+            } else if (isNaN(price.value) || Number(price.value) <= 0) {
+                priceError.textContent = 'Price must be a valid positive number.';
+                valid = false;
+            }
+
+            if (!image.value) {
+                imageError.textContent = 'Product image is required.';
+                valid = false;
+            }
+
+            if (!valid) {
+                event.preventDefault();
+                if (!name.value.trim()) {
+                    name.focus();
+                } else if (!category.value) {
+                    category.focus();
+                } else if (!price.value.trim() || isNaN(price.value) || Number(price.value) <= 0) {
+                    price.focus();
+                } else {
+                    image.focus();
+                }
+            }
+        });
+
+        document.getElementById('addProductModal').addEventListener('click', function(event) {
+            if (event.target === this) {
+                closeAddProductModal();
+            }
+        });
+
+        document.getElementById('editProductModal').addEventListener('click', function(event) {
+            if (event.target === this) {
+                closeEditProductModal();
+            }
+        });
+
+        // Delete functionality for products
+        function confirmDeleteProduct(productId, productName) {
+            document.getElementById('deleteProductId').value = productId;
+            document.getElementById('deleteProductName').textContent = productName;
+            document.getElementById('deleteProductModal').classList.add('active');
+        }
+
+        function closeDeleteProductModal() {
+            document.getElementById('deleteProductModal').classList.remove('active');
+        }
+
+        function deleteProduct() {
+            const productId = document.getElementById('deleteProductId').value;
+            window.location.href = '{{ url_for("delete_product") }}?product_id=' + productId;
+        }
+
+        // Close modal when clicking outside of it
+        document.getElementById('deleteProductModal').addEventListener('click', function(event) {
+            if (event.target === this) {
+                closeDeleteProductModal();
+            }
+        });
+
+        // Notification functions
+        function showNotification(message, type) {
+            const modal = document.getElementById('notificationModal');
+            const overlay = document.getElementById('notificationOverlay');
+            const icon = document.getElementById('notificationIcon');
+            const title = document.getElementById('notificationTitle');
+            const text = document.getElementById('notificationText');
+            
+            if (type === 'success') {
+                title.textContent = 'Success!';
+                icon.className = 'notification-icon success';
+                icon.innerHTML = '<i class="fas fa-check-circle"></i>';
+            } else {
+                title.textContent = 'Error!';
+                icon.className = 'notification-icon error';
+                icon.innerHTML = '<i class="fas fa-times-circle"></i>';
+            }
+            
+            text.textContent = message;
+            modal.classList.add('active');
+            overlay.classList.add('active');
+        }
+        
+        function closeNotificationModal() {
+            document.getElementById('notificationModal').classList.remove('active');
+            document.getElementById('notificationOverlay').classList.remove('active');
+        }
+        
+        // Check for flashed messages
+        window.addEventListener('load', function() {
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        showNotification('{{ message }}', '{{ category }}');
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        });
+    </script>
+</body>
+</html>

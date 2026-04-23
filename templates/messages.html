@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages - Admin Dashboard</title>
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">
+    <style>
+        .message-row {
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .message-row:hover {
+            background-color: #f5f5f5;
+        }
+        .message-row.unread {
+            background-color: #e7f3ff;
+            font-weight: 500;
+            border-left: 4px solid #007bff;
+        }
+        .message-row.read {
+            background-color: #fff;
+            border-left: 4px solid #ddd;
+        }
+        .modal-body {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .no-messages {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .unread-badge {
+            background-color: #dc3545;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-unread {
+            background-color: #e7f3ff;
+            color: #004085;
+        }
+        .status-read {
+            background-color: #f5f5f5;
+            color: #666;
+        }
+        .messages-header {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-bottom: 2px solid #dee2e6;
+            font-weight: 600;
+            margin-bottom: 10px;
+            border-radius: 4px 4px 0 0;
+        }
+        .message-table-wrapper {
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .unread-count {
+            display: inline-block;
+            background-color: #dc3545;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-leaf"></i> Tea Store</h3>
+            <p>Admin Panel</p>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> Dashboard</a></li>
+            <li><a href="{{ url_for('category_list') }}"><i class="fas fa-list"></i> Category</a></li>
+            <li><a href="{{ url_for('manage_product') }}"><i class="fas fa-cube"></i> Product</a></li>
+            <li><a href="{{ url_for('messages') }}" class="active"><i class="fas fa-envelope"></i> Messages</a></li>
+        </ul>
+        
+        <div class="sidebar-divider"></div>
+        
+        <div class="user-info">
+            <p>Logged in as:</p>
+            <div class="logged-in-user">
+                <i class="fas fa-user-circle"></i> vedu
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <h1><i class="fas fa-envelope"></i> Messages</h1>
+            <div class="top-bar-right">
+                <span><i class="fas fa-user"></i> Welcome, vedu</span>
+            </div>
+        </div>
+        
+        <!-- Messages Content -->
+        <div class="dashboard-content">
+            <h2><i class="fas fa-inbox"></i> Contact Messages 
+                {% if unread_count > 0 %}
+                    <span class="unread-count">{{ unread_count }} Unread</span>
+                {% endif %}
+            </h2>
+            
+            {% if inquiries %}
+                <div class="message-table-wrapper">
+                    <div class="messages-header">
+                        <div class="row align-items-center">
+                            <div class="col-md-2">
+                                <strong>Name</strong>
+                            </div>
+                            <div class="col-md-2">
+                                <strong>Email</strong>
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Subject</strong>
+                            </div>
+                            <div class="col-md-2">
+                                <strong>Date</strong>
+                            </div>
+                            <div class="col-md-3 text-end">
+                                <strong>Status</strong>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="messages-list">
+                        {% for inquiry in inquiries %}
+                            <div class="message-row {% if inquiry.read %}read{% else %}unread{% endif %} p-3" data-bs-toggle="modal" data-bs-target="#messageModal{{ inquiry.id }}">
+                                <div class="row align-items-center">
+                                    <div class="col-md-2">
+                                        {{ inquiry.name }}
+                                    </div>
+                                    <div class="col-md-2">
+                                        <small>{{ inquiry.email }}</small>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <strong>{{ inquiry.subject }}</strong>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <small class="text-muted">
+                                            {% if inquiry.created_at %}
+                                                {{ inquiry.created_at.strftime('%d-%m-%Y') }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <div class="col-md-3 text-end">
+                                        {% if inquiry.read %}
+                                            <span class="status-badge status-read"><i class="fas fa-check-circle"></i> Read</span>
+                                        {% else %}
+                                            <span class="status-badge status-unread"><i class="fas fa-circle"></i> Unread</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- Message Modals -->
+                {% for inquiry in inquiries %}
+                    <div class="modal fade" id="messageModal{{ inquiry.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <div>
+                                        <h5 class="modal-title">Message from {{ inquiry.name }}</h5>
+                                        {% if not inquiry.read %}
+                                            <small class="text-danger"><i class="fas fa-circle"></i> Unread</small>
+                                        {% else %}
+                                            <small class="text-muted"><i class="fas fa-check-circle"></i> Read</small>
+                                        {% endif %}
+                                    </div>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label"><strong>Name:</strong></label>
+                                        <p>{{ inquiry.name }}</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><strong>Email:</strong></label>
+                                        <p><a href="mailto:{{ inquiry.email }}">{{ inquiry.email }}</a></p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><strong>Subject:</strong></label>
+                                        <p>{{ inquiry.subject }}</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><strong>Message:</strong></label>
+                                        <p>{{ inquiry.message }}</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><strong>Received:</strong></label>
+                                        <p>
+                                            {% if inquiry.created_at %}
+                                                {{ inquiry.created_at.strftime('%d-%m-%Y %H:%M:%S') }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    {% if not inquiry.read %}
+                                        <button type="button" class="btn btn-primary mark-read-btn" data-message-id="{{ inquiry.id }}">
+                                            <i class="fas fa-check"></i> Mark as Read
+                                        </button>
+                                    {% endif %}
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-messages">
+                    <i class="fas fa-inbox" style="font-size: 48px; color: #ddd; margin-bottom: 20px; display: block;"></i>
+                    <h3>No messages yet</h3>
+                    <p>You don't have any contact form submissions.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const markReadButtons = document.querySelectorAll('.mark-read-btn');
+            
+            markReadButtons.forEach(button => {
+                button.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const messageId = this.getAttribute('data-message-id');
+                    
+                    fetch(`/mark-message-read/${messageId}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Reload the page to update the message list
+                            location.reload();
+                        }
+                    })
+                    .catch(error => console.error('Error:', error));
+                });
+            });
+        });
+    </script>
+</body>
+</html>
